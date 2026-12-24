@@ -1,13 +1,14 @@
 from .reader import (
     CHANNELS,
-    CHUNK,
+    FALLBACK_RATES,
     FIRST_PEAK_FACTOR,
-    FORMAT,
     RATE,
-    RECORD_SECONDS,
+    SAMPLE_WIDTH,
     SECOND_PEAK_FACTOR,
     THRESHOLD_FACTOR,
     DecodeError,
+    SwipeData,
+    SwipeTimeout,
     bcd_chr,
     decode_swipe,
     get_bcd_chars,
@@ -19,17 +20,18 @@ from .reader import (
 )
 from .wav import decode_wav, read_wav
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = [
     "CHANNELS",
-    "CHUNK",
+    "FALLBACK_RATES",
     "FIRST_PEAK_FACTOR",
-    "FORMAT",
     "RATE",
-    "RECORD_SECONDS",
+    "SAMPLE_WIDTH",
     "SECOND_PEAK_FACTOR",
     "THRESHOLD_FACTOR",
     "DecodeError",
+    "SwipeData",
+    "SwipeTimeout",
     "__version__",
     "bcd_chr",
     "decode_swipe",

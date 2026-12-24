@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 — 2026-12-24
+
+- Native CLI retries and timeouts: `--timeout` defaults to 30 s (`0` waits
+  forever, timeout exits `124`), `--retries` defaults to 3 extra attempts on
+  decode errors (`0` tries once). The shell `until` loop is no longer needed.
+- Lower default capture rate to 8000 Hz, with automatic fallback through common
+  device rates and a `--rate` override. `SwipeData` carries the actual capture
+  rate; `decode_wav` uses the WAV header rate.
+- Scale the initial peak-detection threshold window to the sample rate and
+  remove fixed capture constants (`CHUNK`, `FORMAT`, `RECORD_SECONDS`, fixed
+  read/trim frame counts). Decoding verified down to 8 kHz on the public
+  Major Malfunction `mm-track2.wav` reference sample.
+- Synthetic example WAVs are now 8 kHz; the generator accepts `--rate` and
+  derives half-bit timing from it. Round-trip decoding tested at 8000, 11025,
+  16000, 22050, 44100, and 48000 Hz.
+- Tests expanded to cover timeout, retry, rate fallback, and sample-rate
+  scaling (100% branch coverage).
+
 ## 0.2.0 — 2026-12-24
 
 - Renamed `LICENSE` to `LICENSE.md`.

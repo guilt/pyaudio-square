@@ -23,8 +23,11 @@ if REPO_ROOT not in sys.path:
 
 from pyaudio_square import decode_swipe  # noqa: E402
 
-SAMPLE_RATE = 44100
-HALF_BIT_SAMPLES = 37
+SAMPLE_RATE = 8000
+REFERENCE_RATE = 44100
+REFERENCE_HALF_BIT = 37
+HALF_BIT_SECONDS = REFERENCE_HALF_BIT / float(REFERENCE_RATE)
+HALF_BIT_SAMPLES = max(1, int(round(SAMPLE_RATE * HALF_BIT_SECONDS)))
 AMPLITUDE = 12000
 LEAD_IN_SAMPLES = 600
 TRAILING_SILENCE_SAMPLES = 600
@@ -91,8 +94,10 @@ def render_bits(
     return struct.pack("<%dh" % len(samples), *samples)
 
 
-def track_to_pcm(track, half_bit=HALF_BIT_SAMPLES, amplitude=AMPLITUDE):
-    """Encode a test track into raw 44.1 kHz mono 16-bit PCM bytes."""
+def track_to_pcm(track, rate=SAMPLE_RATE, half_bit=None, amplitude=AMPLITUDE):
+    """Encode a test track into raw mono 16-bit PCM bytes for ``rate``."""
+    if half_bit is None:
+        half_bit = max(1, int(round(rate * HALF_BIT_SECONDS)))
     bits = [0] * LEADING_ZERO_BITS + track_to_bits(track) + [0] * TRAILING_ZERO_BITS
     return render_bits(bits, half_bit=half_bit, amplitude=amplitude)
 
@@ -121,10 +126,16 @@ def main(argv=None):
         help="directory for generated WAV files (default: examples/wav)",
     )
     parser.add_argument(
+        "--rate",
+        type=int,
+        default=SAMPLE_RATE,
+        help="WAV sample rate in Hz (default: %d)" % SAMPLE_RATE,
+    )
+    parser.add_argument(
         "--half-bit",
         type=int,
-        default=HALF_BIT_SAMPLES,
-        help="samples in one short half-cycle (default: %d)" % HALF_BIT_SAMPLES,
+        default=None,
+        help="samples in one short half-cycle (default: derived from --rate)",
     )
     parser.add_argument(
         "--amplitude",
@@ -137,9 +148,9 @@ def main(argv=None):
     failed = False
     for name, track in TRACKS:
         path = os.path.join(args.outdir, name + ".wav")
-        pcm = track_to_pcm(track, half_bit=args.half_bit, amplitude=args.amplitude)
-        write_wav(path, pcm)
-        decoded = decode_swipe(pcm)
+        pcm = track_to_pcm(track, rate=args.rate, half_bit=args.half_bit, amplitude=args.amplitude)
+        write_wav(path, pcm, sample_rate=args.rate)
+        decoded = decode_swipe(pcm, rate=args.rate)
         if decoded != track:
             print("MISMATCH %s: expected %s, got %s" % (path, track, decoded), file=sys.stderr)
             failed = True

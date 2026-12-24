@@ -6,10 +6,10 @@ import pytest
 
 from pyaudio_square import (
     CHANNELS,
-    CHUNK,
-    FORMAT,
     RATE,
     DecodeError,
+    SwipeData,
+    SwipeTimeout,
     bcd_chr,
     decode_swipe,
     get_bcd_chars,
@@ -38,27 +38,34 @@ def encode_track(payload):
     return data + [lrc]
 
 
-def audio_chunk(amplitude, samples=5000):
+def audio_chunk(amplitude, samples=800):
     values = [amplitude, -amplitude] * (samples // 2)
     return struct.pack("<%dh" % samples, *values)
 
 
-def install_fake_pyaudio(monkeypatch, chunks):
-    calls = {"reads": 0, "open_kwargs": None}
+def install_fake_pyaudio(monkeypatch, chunks, reject_rates=(), on_read=None):
+    calls = {"reads": 0, "read_frames": [], "open_calls": [], "open_kwargs": None}
     payloads = iter(chunks)
 
     class FakeStream:
         def read(self, frames):
             calls["reads"] += 1
-            assert frames == 10000
-            return next(payloads)
+            calls["read_frames"].append(frames)
+            chunk = next(payloads)
+            if on_read is not None:
+                on_read(calls["reads"])
+            return chunk
 
     class FakeAudio:
         def open(self, **kwargs):
+            calls["open_calls"].append(kwargs)
+            if kwargs["rate"] in reject_rates:
+                raise OSError("Invalid sample rate")
             calls["open_kwargs"] = kwargs
             return FakeStream()
 
-    monkeypatch.setitem(sys.modules, "pyaudio", types.SimpleNamespace(PyAudio=FakeAudio))
+    fake_pyaudio = types.SimpleNamespace(PyAudio=FakeAudio, paInt16=8)
+    monkeypatch.setitem(sys.modules, "pyaudio", fake_pyaudio)
     return calls
 
 
@@ -155,13 +162,21 @@ def test_get_peaks_handles_empty_and_flat_data():
     assert list(get_peaks(b"\x00" * 2000)) == []
 
 
+def test_get_peaks_uses_rate_for_threshold_window():
+    # 8 kHz waveform: the legacy 500-sample window would span too much time.
+    waveform = [0] * 100 + [10000] * 40 + [-10000] * 40 + [10000] * 40 + [-10000] * 40
+    data = struct.pack("<%dh" % len(waveform), *waveform)
+    assert list(get_peaks(data, rate=8000))
+    assert list(get_peaks(SwipeData(data, 8000)))
+
+
 def test_decode_swipe_composes_decoder_stages(monkeypatch):
     from pyaudio_square import reader
 
     calls = []
 
-    def fake_peaks(data):
-        calls.append(("peaks", data))
+    def fake_peaks(data, rate=None):
+        calls.append(("peaks", data, rate))
         return ["peaks"]
 
     def fake_bits(peaks):
@@ -182,8 +197,18 @@ def test_decode_swipe_composes_decoder_stages(monkeypatch):
     monkeypatch.setattr(reader, "get_bcd_chars", fake_bcd)
 
     assert decode_swipe(b"audio") == ";4111?"
+    assert decode_swipe(SwipeData(b"audio", 8000)) == ";4111?"
+    assert decode_swipe(b"audio", rate=16000) == ";4111?"
     assert calls == [
-        ("peaks", b"audio"),
+        ("peaks", b"audio", 44100),
+        ("bits", ["peaks"]),
+        ("bytes", ["bits"]),
+        ("bcd", ["bytes"]),
+        ("peaks", b"audio", 8000),
+        ("bits", ["peaks"]),
+        ("bytes", ["bits"]),
+        ("bcd", ["bytes"]),
+        ("peaks", b"audio", 16000),
         ("bits", ["peaks"]),
         ("bytes", ["bits"]),
         ("bcd", ["bytes"]),
@@ -198,15 +223,20 @@ def test_get_swipe_reads_and_trims_one_swipe(monkeypatch):
 
     result = get_swipe()
 
-    assert result == low[-2000:] + loud + loud + tail[:2000]
+    assert isinstance(result, SwipeData)
+    assert result == low[-320:] + loud + loud + tail[:320]
+    assert result.rate == RATE
     assert calls["reads"] == 7
-    assert calls["open_kwargs"] == {
-        "format": FORMAT,
-        "channels": CHANNELS,
-        "rate": RATE,
-        "input": True,
-        "frames_per_buffer": CHUNK,
-    }
+    assert calls["read_frames"] == [800] * 7
+    assert calls["open_calls"] == [
+        {
+            "format": 8,
+            "channels": CHANNELS,
+            "rate": RATE,
+            "input": True,
+            "frames_per_buffer": 800,
+        }
+    ]
 
 
 def test_get_swipe_verbose_logs_to_stderr(monkeypatch, capsys):
@@ -216,10 +246,84 @@ def test_get_swipe_verbose_logs_to_stderr(monkeypatch, capsys):
     result = get_swipe(verbose=True)
     captured = capsys.readouterr()
 
-    assert len(result) == 24000
+    assert len(result) == 3840
     assert result
     assert "*" in captured.err
     assert captured.out == ""
+
+
+def test_get_swipe_falls_back_to_next_supported_rate(monkeypatch, capsys):
+    chunk_samples = 4410  # 0.1 s at 44.1 kHz
+    low = audio_chunk(50, chunk_samples)
+    loud = audio_chunk(1000, chunk_samples)
+    tail = audio_chunk(20, chunk_samples)
+    calls = install_fake_pyaudio(
+        monkeypatch,
+        [low, low, low, low, loud, loud, tail],
+        reject_rates={8000, 16000},
+    )
+
+    result = get_swipe(verbose=True)
+
+    assert result.rate == 44100
+    assert [call["rate"] for call in calls["open_calls"]] == [8000, 16000, 44100]
+    assert calls["read_frames"] == [4410] * 7
+    err = capsys.readouterr().err
+    assert "sample rate 8000 not supported" in err
+    assert "sample rate 16000 not supported" in err
+
+
+def test_get_swipe_explicit_rate_is_not_auto_fallback(monkeypatch):
+    calls = install_fake_pyaudio(monkeypatch, [], reject_rates={44100})
+
+    with pytest.raises(OSError, match="Invalid sample rate"):
+        get_swipe(rate=44100)
+
+    assert [call["rate"] for call in calls["open_calls"]] == [44100]
+    assert calls["reads"] == 0
+
+
+def test_get_swipe_rejects_non_positive_rate(monkeypatch):
+    install_fake_pyaudio(monkeypatch, [])
+    with pytest.raises(ValueError, match="sample rate must be positive"):
+        get_swipe(rate=0)
+
+
+def test_get_swipe_times_out_before_first_read(monkeypatch):
+    from pyaudio_square import reader
+
+    calls = install_fake_pyaudio(monkeypatch, [audio_chunk(50)])
+    times = [0.0, 2.0]
+    monkeypatch.setattr(reader, "_clock", lambda: times.pop(0))
+
+    with pytest.raises(SwipeTimeout, match="timed out waiting for a swipe"):
+        get_swipe(timeout=1.0)
+
+    assert calls["reads"] == 0
+
+
+def test_get_swipe_times_out_while_collecting_chunks(monkeypatch):
+    from pyaudio_square import reader
+
+    clock = [0.0]
+
+    def advance_after_fifth_read(read_count):
+        if read_count == 5:
+            clock[0] = 2.0
+
+    chunks = [audio_chunk(50)] * 4 + [audio_chunk(1000)] * 2 + [audio_chunk(20)]
+    calls = install_fake_pyaudio(monkeypatch, chunks, on_read=advance_after_fifth_read)
+    monkeypatch.setattr(reader, "_clock", lambda: clock[0])
+
+    with pytest.raises(SwipeTimeout, match="timed out waiting for a swipe"):
+        get_swipe(timeout=1.0)
+
+    assert calls["reads"] == 5
+
+
+def test_swipe_timeout_has_expected_exception_hierarchy():
+    assert issubclass(SwipeTimeout, Exception)
+    assert not issubclass(SwipeTimeout, DecodeError)
 
 
 def test_get_swipe_requires_pyaudio_when_called(monkeypatch):

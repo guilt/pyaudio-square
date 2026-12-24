@@ -16,4 +16,5 @@ build = "*"
 twine = "*"
 
 [requires]
-python_version = "3.9"
+# Dependabot's dependency graph updater supports Python 3.10+.
+python_version = "3.10"

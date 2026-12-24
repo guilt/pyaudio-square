@@ -29,7 +29,7 @@ jobs:
       - name: Install package and dev tools
         run: python -m pip install -e ".[dev]"
       - name: Lint
-        run: python -m ruff check pyaudio_square tests square_reader.py
+        run: python -m ruff check pyaudio_square tests examples square_reader.py setup.py
       - name: Test
         run: python -m pytest --cov-branch --cov=pyaudio_square --cov-report=term-missing tests
 

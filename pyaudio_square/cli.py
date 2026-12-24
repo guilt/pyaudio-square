@@ -74,7 +74,7 @@ def main(argv=None):
     if args.wav:
         try:
             print(decode_wav(args.wav))
-        except (DecodeError, IOError, OSError, ValueError, wave.Error) as error:
+        except (DecodeError, EOFError, IOError, OSError, ValueError, wave.Error) as error:
             print(error, file=sys.stderr)
             return 1
         return 0

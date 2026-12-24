@@ -37,9 +37,9 @@ Expect:
   `5555555555554444=3005121345678901`.
 - `pyaudio-square --help` shows defaults: `--timeout 30.0`, `--retries 3`,
   and `--rate` auto starting at 8000 Hz.
-- `pyaudio-square --version` prints `pyaudio-square 0.3.0`.
-- `dist/` contains `pyaudio_square-0.3.0-py3-none-any.whl` and
-  `pyaudio_square-0.3.0.tar.gz`, and `twine check dist/*` reports PASSED. The
+- `pyaudio-square --version` prints `pyaudio-square 0.4.0`.
+- `dist/` contains `pyaudio_square-0.4.0-py3-none-any.whl` and
+  `pyaudio_square-0.4.0.tar.gz`, and `twine check dist/*` reports PASSED. The
   sdist also builds and runs on Python 2.7 (see the CI legacy job).
 - With reader hardware attached, bare `pyaudio-square` listens, retries failed
   decodes up to three times, and stops within 30 s. `pyaudio-square -v` shows

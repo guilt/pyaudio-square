@@ -43,8 +43,14 @@ def audio_chunk(amplitude, samples=800):
     return struct.pack("<%dh" % samples, *values)
 
 
-def install_fake_pyaudio(monkeypatch, chunks, reject_rates=(), on_read=None):
-    calls = {"reads": 0, "read_frames": [], "open_calls": [], "open_kwargs": None}
+def install_fake_pyaudio(monkeypatch, chunks, reject_rates=(), errors=None, on_read=None):
+    calls = {
+        "reads": 0,
+        "read_frames": [],
+        "open_calls": [],
+        "open_kwargs": None,
+        "cleanup": [],
+    }
     payloads = iter(chunks)
 
     class FakeStream:
@@ -56,13 +62,24 @@ def install_fake_pyaudio(monkeypatch, chunks, reject_rates=(), on_read=None):
                 on_read(calls["reads"])
             return chunk
 
+        def stop_stream(self):
+            calls["cleanup"].append("stop_stream")
+
+        def close(self):
+            calls["cleanup"].append("stream.close")
+
     class FakeAudio:
         def open(self, **kwargs):
             calls["open_calls"].append(kwargs)
             if kwargs["rate"] in reject_rates:
                 raise OSError("Invalid sample rate")
+            if errors and kwargs["rate"] in errors:
+                raise errors[kwargs["rate"]]
             calls["open_kwargs"] = kwargs
             return FakeStream()
+
+        def terminate(self):
+            calls["cleanup"].append("audio.terminate")
 
     fake_pyaudio = types.SimpleNamespace(PyAudio=FakeAudio, paInt16=8)
     monkeypatch.setitem(sys.modules, "pyaudio", fake_pyaudio)
@@ -87,6 +104,13 @@ def test_get_bcd_chars_accepts_reversed_stream():
     payload = "4111111111111111=2512101000000000000"
     reversed_stream = [byte[::-1] for byte in reversed(encode_track(payload))]
     assert "".join(get_bcd_chars(reversed_stream)) == payload
+
+
+def test_get_bcd_chars_does_not_mutate_input_bytes():
+    track = encode_track("4111111111111111=2512101000000000000")
+    first_before = list(track[0])
+    assert "".join(get_bcd_chars(track)) == "4111111111111111=2512101000000000000"
+    assert track[0] == first_before
 
 
 def test_get_bcd_chars_rejects_empty_stream():
@@ -123,6 +147,7 @@ def test_get_bytes_stops_on_even_parity_and_short_tail():
     assert list(get_bytes(first + [0, 1])) == [first]
     assert list(get_bytes([])) == []
     assert list(get_bytes([0, 0, 0])) == []
+    assert list(get_bytes([1], width=0)) == []
 
 
 def test_get_bits_outputs_clock_zeroes():
@@ -141,11 +166,65 @@ def test_get_bits_handles_empty_input():
     assert list(get_bits([])) == []
 
 
+def test_get_bits_handles_fewer_than_four_clock_peaks():
+    assert list(get_bits([1, 2, 3, 4, 5, 100])) == []
+    assert list(get_bits([1, 2, 3, 4, 5, 100, 100, 100])) == [0]
+
+
 def test_get_samples_unpacks_signed_sixteen_bit_samples():
     data = struct.pack("<4h", 100, -200, 300, -400)
     assert get_samples(data) == [100, -200, 300, -400]
     assert get_samples(b"") == []
     assert get_samples(b"\x01\x02\x03\x04\x05\x06") == [0x0201, 0x0403, 0x0605]
+
+
+def test_as_int16_samples_falls_back_to_array_without_memoryview_cast(monkeypatch):
+    from pyaudio_square import reader
+
+    real_hasattr = hasattr
+
+    def fake_hasattr(obj, name):
+        if name == "cast":
+            return False
+        return real_hasattr(obj, name)
+
+    monkeypatch.setattr(reader, "hasattr", fake_hasattr, raising=False)
+    data = struct.pack("<3h", 100, -200, 300) + b"\x01"
+    samples = reader._as_int16_samples(data)
+    assert list(samples) == [100, -200, 300]
+    assert list(reader._as_int16_samples(b"")) == []
+
+
+def test_invalid_sample_rate_error_detection():
+    from pyaudio_square import reader
+
+    assert reader._is_invalid_sample_rate(OSError("Invalid sample rate"))
+    assert reader._is_invalid_sample_rate(OSError(-9997, "Invalid sample rate"))
+    assert not reader._is_invalid_sample_rate(OSError("Invalid input device"))
+
+
+def test_close_capture_swallows_cleanup_errors_and_always_terminates():
+    from pyaudio_square import reader
+
+    calls = []
+
+    class BadStream:
+        def stop_stream(self):
+            calls.append("stop")
+            raise OSError("stop failed")
+
+        def close(self):
+            calls.append("close")
+            raise OSError("close failed")
+
+    class BadAudio:
+        def terminate(self):
+            calls.append("terminate")
+            raise OSError("terminate failed")
+
+    reader._close_capture(BadStream(), BadAudio())
+    reader._close_capture(None, None)
+    assert calls == ["stop", "close", "terminate"]
 
 
 def test_get_peaks_finds_alternating_peaks():
@@ -237,6 +316,7 @@ def test_get_swipe_reads_and_trims_one_swipe(monkeypatch):
             "frames_per_buffer": 800,
         }
     ]
+    assert calls["cleanup"] == ["stop_stream", "stream.close", "audio.terminate"]
 
 
 def test_get_swipe_verbose_logs_to_stderr(monkeypatch, capsys):
@@ -281,12 +361,26 @@ def test_get_swipe_explicit_rate_is_not_auto_fallback(monkeypatch):
 
     assert [call["rate"] for call in calls["open_calls"]] == [44100]
     assert calls["reads"] == 0
+    assert calls["cleanup"] == ["audio.terminate"]
 
 
 def test_get_swipe_rejects_non_positive_rate(monkeypatch):
-    install_fake_pyaudio(monkeypatch, [])
+    calls = install_fake_pyaudio(monkeypatch, [])
     with pytest.raises(ValueError, match="sample rate must be positive"):
         get_swipe(rate=0)
+    assert calls["cleanup"] == ["audio.terminate"]
+
+
+def test_get_swipe_device_error_does_not_fall_back(monkeypatch):
+    calls = install_fake_pyaudio(
+        monkeypatch,
+        [],
+        errors={8000: OSError("[Errno -9996] Invalid input device")},
+    )
+    with pytest.raises(OSError, match="Invalid input device"):
+        get_swipe()
+    assert [call["rate"] for call in calls["open_calls"]] == [8000]
+    assert calls["cleanup"] == ["audio.terminate"]
 
 
 def test_get_swipe_times_out_before_first_read(monkeypatch):
@@ -300,6 +394,7 @@ def test_get_swipe_times_out_before_first_read(monkeypatch):
         get_swipe(timeout=1.0)
 
     assert calls["reads"] == 0
+    assert calls["cleanup"] == ["stop_stream", "stream.close", "audio.terminate"]
 
 
 def test_get_swipe_times_out_while_collecting_chunks(monkeypatch):

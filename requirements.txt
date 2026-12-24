@@ -1,2 +1,3 @@
-pyaudio
+pyaudio<=0.2.11; python_version < "3"
+pyaudio; python_version >= "3"
 audioop-lts>=0.2.1; python_version >= "3.13"

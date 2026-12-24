@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 — 2026-12-24
+
+- Stream `get_bits`, `get_bytes`, and `decode_swipe` so large recordings do not
+  materialize full peak/bit lists and decoding stops after the LRC is checked.
+- Use a compact `memoryview` (Python 3) / `array` (Python 2.7) sample view in
+  `get_peaks` instead of building a Python int list for every sample; trim
+  captured audio with index offsets instead of repeated whole-buffer copies.
+- Explicitly stop/close the input stream and terminate PortAudio on success,
+  timeout, and errors; fail fast on non-rate device errors instead of trying
+  every fallback rate.
+- Copy the LRC start byte to avoid mutating caller-supplied byte lists; catch
+  `EOFError` for malformed WAV input.
+- Keep `requirements.txt` Python/PyAudio markers consistent with `setup.cfg`
+  and include `examples` + `setup.py` in the CI lint command.
+
 ## 0.3.0 — 2026-12-24
 
 - Native CLI retries and timeouts: `--timeout` defaults to 30 s (`0` waits

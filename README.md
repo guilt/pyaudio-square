@@ -163,6 +163,11 @@ track = "".join(pyaudio_square.get_bcd_chars(data_bytes))
 Only `get_swipe` imports PyAudio, so the pure decoding helpers and WAV support
 can be imported and tested without PortAudio or a card reader attached.
 
+Decoding is streaming: peak detection uses a compact sample view, bits and bytes
+are produced lazily, and decoding stops once the LRC is verified. `get_swipe`
+closes the audio stream and terminates PortAudio when it returns, times out, or
+fails. Large trailing audio after a valid swipe is never scanned.
+
 ## Development
 
 ```bash

@@ -1,1 +1,2 @@
 pyaudio
+audioop-lts>=0.2.1; python_version >= "3.13"

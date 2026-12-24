@@ -1,0 +1,30 @@
+PYTHON ?= python3
+.DEFAULT_GOAL := help
+.PHONY: help install test tests unit-tests coverage format lint build clean
+
+help: ## Show this help
+	@$(PYTHON) -c "import re; f=open('Makefile').read(); [print('  {:<24s} {}'.format(*m.groups())) for m in re.finditer(r'^([a-z_-]+):.*?## (.+)', f, re.M)]"
+
+install: ## Editable install with dev extras
+	$(PYTHON) -m pip install -e ".[dev]"
+
+test: tests
+
+tests: ## Pytest with branch coverage (gate 80%)
+	PYTHONPATH=. $(PYTHON) -m pytest --cov-branch --cov=pyaudio_square --cov-report=term-missing --cov-report=html tests
+
+unit-tests: tests ## Alias
+
+coverage: tests ## Alias
+
+format: ## Format with ruff
+	-$(PYTHON) -m ruff format pyaudio_square tests square_reader.py
+
+lint: format ## Lint with ruff
+	-$(PYTHON) -m ruff check pyaudio_square tests square_reader.py
+
+build: ## Build sdist and wheel into dist/
+	$(PYTHON) -m build
+
+clean:
+	rm -rf .pytest_cache .coverage htmlcov build dist *.egg-info .ruff_cache

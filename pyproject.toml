@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyaudio-square"
+version = "0.1.0"
+description = "Read magnetic-stripe card swipes from a Square Card Reader using PyAudio"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    {name = "Karthik Kumar Viswanathan", email = "karthikkumar@gmail.com"},
+]
+keywords = ["pyaudio", "square", "credit-card", "card-reader", "swipe", "audio", "bcd"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "pyaudio",
+    # audioop was removed from the stdlib in Python 3.13.
+    "audioop-lts>=0.2.1; python_version >= '3.13'",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov",
+    "coverage",
+    "ruff>=0.5.6",
+    "build",
+    "twine",
+]
+
+[project.scripts]
+pyaudio-square = "pyaudio_square.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/guilt/pyaudio-square"
+Repository = "https://github.com/guilt/pyaudio-square"
+Issues = "https://github.com/guilt/pyaudio-square/issues"
+PyPI = "https://pypi.org/project/pyaudio-square/"
+Changelog = "https://github.com/guilt/pyaudio-square/blob/master/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["pyaudio_square*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["pyaudio_square"]
+omit = ["tests/*", "pyaudio_square/__main__.py"]
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+fail_under = 80.0
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]

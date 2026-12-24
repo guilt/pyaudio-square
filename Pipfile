@@ -1,0 +1,19 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+pyaudio = "*"
+audioop-lts = {version = ">=0.2.1", markers = "python_version >= '3.13'"}
+
+[dev-packages]
+pytest = ">=7.0"
+pytest-cov = "*"
+coverage = "*"
+ruff = ">=0.5.6"
+build = "*"
+twine = "*"
+
+[requires]
+python_version = "3.9"

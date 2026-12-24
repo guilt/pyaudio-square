@@ -17,7 +17,7 @@ try:
 except ImportError:  # pragma: no cover - Python 2.7
     from urllib2 import urlopen
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_IRL_DIR = os.path.join(REPO_ROOT, "tests", "irl_corpus")
 
 SAMPLES = [

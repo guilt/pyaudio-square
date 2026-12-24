@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.1 — 2026-12-24
+
+- Clean up `tests/`: move helper scripts into `tests/tools/`, add `conftest.py`
+  with a session `wav_gen` fixture, and extract shared fixture data/builders
+  into `tests/support.py`.
+- Split the monolithic WAV tests into `test_wav.py`, `test_generator.py`, and
+  `test_pan_rules.py`; add `test_tools.py` covering `check_wavs` and
+  `fetch_irl_samples --clean`/checksum/error paths.
+- Update Makefile, CI, README and HOW_TO_VERIFY to the new `tests/tools/` paths.
+- `make tests`: 222 collected, 221 passed, 1 known raw-head xfail, 100% branch
+  coverage.
+
 ## 0.7.0 — 2026-12-24
 
 - Move test tooling from `examples/` to `tests/`: `make_magstripe_wav.py`,

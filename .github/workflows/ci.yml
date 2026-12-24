@@ -29,16 +29,16 @@ jobs:
       - name: Install package and dev tools
         run: python -m pip install -e ".[dev]"
       - name: Lint
-        run: python -m ruff check pyaudio_square tests examples setup.py
+        run: python -m ruff check pyaudio_square tests setup.py
       - name: Fetch IRL corpus
-        run: python tests/fetch_irl_samples.py --outdir tests/irl_corpus
+        run: python tests/tools/fetch_irl_samples.py --outdir tests/irl_corpus
       - name: Test
         env:
           PYAUDIO_SQUARE_IRL_DIR: tests/irl_corpus
         run: python -m pytest --cov-branch --cov=pyaudio_square --cov-report=term-missing tests
       - name: Remove IRL corpus
         if: always()
-        run: python tests/fetch_irl_samples.py --clean --outdir tests/irl_corpus
+        run: python tests/tools/fetch_irl_samples.py --clean --outdir tests/irl_corpus
 
   legacy:
     name: Test Python 2.7 (sdist)
@@ -55,7 +55,7 @@ jobs:
             python -c "import pyaudio_square, sys; assert sys.version_info[0] == 2; print(sys.version.split()[0], pyaudio_square.__version__)"
             pyaudio-square --wav examples/wav/track2_visa_test.wav
             python -m pyaudio_square --wav examples/wav/track2_mastercard_test.wav
-            python tests/make_magstripe_wav.py --outdir /tmp/pyaudio-square-wav
+            python tests/tools/make_magstripe_wav.py --outdir /tmp/pyaudio-square-wav
           '
 
   build:

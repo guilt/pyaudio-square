@@ -35,7 +35,7 @@ Expect:
   rate negotiation/fallback, `SwipeData.rate`, reversed/inverted waveforms,
   short preambles, low noise, and generator round-trips at 8000, 11025, 16000,
   22050, 44100, and 48000 Hz, plus the eight card-network fixtures. Coverage
-  is 100% branch coverage (213 collected: 212 passed, 1 known raw-head xfail),
+  is 100% branch coverage (222 collected: 221 passed, 1 known raw-head xfail),
   including Luhn/network-prefix checks for every fixture PAN.
 - `make examples` prints and writes 17 fake 8 kHz test tracks: Tracks 1 and 2
   for Visa, Mastercard, AmEx, Discover, RuPay, UnionPay, JCB, and Diners Club
@@ -59,9 +59,9 @@ Expect:
 - `pyaudio-square --help` shows defaults: `--timeout 30.0`, `--retries 3`,
   `--rate` auto starting at 8000 Hz, and `--track auto`.
 - `pyaudio-square --version`, `square-reader --version`, and `square_reader --version`
-  all print `pyaudio-square 0.7.0`. The old root `square_reader.py` is gone.
-- `dist/` contains `pyaudio_square-0.7.0-py3-none-any.whl` and
-  `pyaudio_square-0.7.0.tar.gz`, and `twine check dist/*` reports PASSED. The
+  all print `pyaudio-square 0.7.1`. The old root `square_reader.py` is gone.
+- `dist/` contains `pyaudio_square-0.7.1-py3-none-any.whl` and
+  `pyaudio_square-0.7.1.tar.gz`, and `twine check dist/*` reports PASSED. The
   sdist also builds and runs on Python 2.7 (see the CI legacy job).
 - With reader hardware attached, bare `pyaudio-square` listens, retries failed
   decodes up to three times, and stops within 30 s. `pyaudio-square -v` shows

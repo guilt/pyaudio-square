@@ -9,13 +9,13 @@ Accepted inputs: mono or stereo PCM WAV, 8/16/24/32-bit, any sample rate
 
 ```bash
 # Fetch public reference samples (upstream tests/ directory):
-python tests/fetch_irl_samples.py
+python tests/tools/fetch_irl_samples.py
 
 # Decode and report every WAV in this directory:
 make irl
 # or:
-python tests/check_wavs.py tests/irl_corpus
-python tests/check_wavs.py path/to/swipe.wav --track 1
+python tests/tools/check_wavs.py tests/irl_corpus
+python tests/tools/check_wavs.py path/to/swipe.wav --track 1
 
 # Opt-in pytest run over the same directory:
 PYAUDIO_SQUARE_IRL_DIR=tests/irl_corpus python -m pytest tests/test_irl_samples.py

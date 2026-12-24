@@ -13,9 +13,9 @@ test: tests
 
 tests: ## Fetch IRL corpus, run pytest + coverage, then remove the corpus
 	@set -e; \
-	cleanup() { PYTHONPATH=. $(PYTHON) tests/fetch_irl_samples.py --clean --outdir "$(IRL_DIR)" >/dev/null 2>&1 || true; }; \
+	cleanup() { PYTHONPATH=. $(PYTHON) tests/tools/fetch_irl_samples.py --clean --outdir "$(IRL_DIR)" >/dev/null 2>&1 || true; }; \
 	trap cleanup EXIT INT TERM; \
-	PYTHONPATH=. $(PYTHON) tests/fetch_irl_samples.py --outdir "$(IRL_DIR)"; \
+	PYTHONPATH=. $(PYTHON) tests/tools/fetch_irl_samples.py --outdir "$(IRL_DIR)"; \
 	PYTHONPATH=. PYAUDIO_SQUARE_IRL_DIR="$(IRL_DIR)" $(PYTHON) -m pytest --cov-branch --cov=pyaudio_square --cov-report=term-missing --cov-report=html tests
 
 unit-tests: tests ## Alias
@@ -23,19 +23,19 @@ unit-tests: tests ## Alias
 coverage: tests ## Alias
 
 format: ## Format with ruff
-	-$(PYTHON) -m ruff format pyaudio_square tests examples setup.py
+	-$(PYTHON) -m ruff format pyaudio_square tests setup.py
 
 lint: format ## Lint with ruff
-	-$(PYTHON) -m ruff check pyaudio_square tests examples setup.py
+	-$(PYTHON) -m ruff check pyaudio_square tests setup.py
 
 examples: ## Generate synthetic magstripe WAV files in examples/wav/
-	PYTHONPATH=. $(PYTHON) tests/make_magstripe_wav.py --outdir examples/wav
+	PYTHONPATH=. $(PYTHON) tests/tools/make_magstripe_wav.py --outdir examples/wav
 
 irl: ## Decode every WAV in $(IRL_DIR) and report pass/fail
-	PYTHONPATH=. $(PYTHON) tests/check_wavs.py $(IRL_DIR)
+	PYTHONPATH=. $(PYTHON) tests/tools/check_wavs.py $(IRL_DIR)
 
 irl-fetch: ## Fetch public reference WAV samples into $(IRL_DIR)
-	PYTHONPATH=. $(PYTHON) tests/fetch_irl_samples.py --outdir $(IRL_DIR)
+	PYTHONPATH=. $(PYTHON) tests/tools/fetch_irl_samples.py --outdir $(IRL_DIR)
 
 build: ## Build sdist and wheel into dist/
 	$(PYTHON) -m build

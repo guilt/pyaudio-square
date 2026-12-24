@@ -5,6 +5,8 @@ helpers find the signal peaks, turn peak intervals into bits, pack the bits
 into odd-parity BCD bytes, and decode the resulting track string.
 """
 
+from __future__ import print_function
+
 import audioop
 import sys
 from collections import deque

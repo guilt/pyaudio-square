@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 """Backward-compatible entry point.
 
 Prefer the ``pyaudio-square`` console script or ``python -m pyaudio_square``.

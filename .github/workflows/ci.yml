@@ -33,6 +33,24 @@ jobs:
       - name: Test
         run: python -m pytest --cov-branch --cov=pyaudio_square --cov-report=term-missing tests
 
+  legacy:
+    name: Test Python 2.7 (sdist)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and smoke-test on Python 2.7
+        # PyAudio needs PortAudio to compile, so install --no-deps and exercise
+        # the no-hardware WAV decoding path on the legacy runtime.
+        run: |
+          docker run --rm -v "$PWD":/work -w /work python:2.7-slim sh -c '
+            set -e
+            python -m pip install --no-deps .
+            python -c "import pyaudio_square, sys; assert sys.version_info[0] == 2; print(sys.version.split()[0], pyaudio_square.__version__)"
+            pyaudio-square --wav examples/wav/track2_visa_test.wav
+            python -m pyaudio_square --wav examples/wav/track2_mastercard_test.wav
+            python examples/make_magstripe_wav.py --outdir /tmp/pyaudio-square-wav
+          '
+
   build:
     name: Build distributions
     runs-on: ubuntu-latest

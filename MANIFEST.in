@@ -1,0 +1,7 @@
+include CHANGELOG.md
+include HOW_TO_VERIFY.md
+include LICENSE.md
+include README.md
+include requirements.txt
+recursive-include examples *.py *.wav
+recursive-include tests *.py

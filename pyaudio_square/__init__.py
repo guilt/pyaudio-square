@@ -17,8 +17,9 @@ from .reader import (
     get_samples,
     get_swipe,
 )
+from .wav import decode_wav, read_wav
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = [
     "CHANNELS",
     "CHUNK",
@@ -32,10 +33,12 @@ __all__ = [
     "__version__",
     "bcd_chr",
     "decode_swipe",
+    "decode_wav",
     "get_bcd_chars",
     "get_bits",
     "get_bytes",
     "get_peaks",
     "get_samples",
     "get_swipe",
+    "read_wav",
 ]

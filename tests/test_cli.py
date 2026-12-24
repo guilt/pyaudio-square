@@ -7,6 +7,7 @@ from pyaudio_square.reader import DecodeError
 def test_build_parser_defaults():
     args = cli.build_parser().parse_args([])
     assert args.verbose is False
+    assert args.wav is None
 
 
 def test_version_flag(capsys):

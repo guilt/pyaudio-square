@@ -1,9 +1,9 @@
 # pyaudio-square — Square Card Reader for PyAudio
 
-[![PyPI](https://img.shields.io/pypi/v/pyaudio-square?logo=pypi&logoColor=white)](https://pypi.org/project/pyaudio-square/)
-[![GitHub](https://img.shields.io/badge/GitHub-guilt/pyaudio-square-181717?logo=github)](https://github.com/guilt/pyaudio-square)
+[![PyPI](https://img.shields.io/badge/PyPI-pyaudio--square-3775A9?logo=pypi&logoColor=white)](https://pypi.org/project/pyaudio-square/)
+[![GitHub](https://img.shields.io/badge/GitHub-guilt%2Fpyaudio--square-181717?logo=github&logoColor=white)](https://github.com/guilt/pyaudio-square)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
-[![Python](https://img.shields.io/badge/python-2.7%2B%20%7C%203.5%2B-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-supported-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 
 A PyAudio port of `square-reader`, tested with help from volunteers. Thank you!
 Plug a Square Card Reader into your audio input and read magnetic-stripe card
@@ -211,6 +211,34 @@ are produced lazily, and decoding stops once the LRC is verified. `get_swipe`
 closes the audio stream and terminates PortAudio when it returns, times out, or
 fails. Large trailing audio after a valid swipe is never scanned.
 
+## Real-world (IRL) sample corpus
+
+Use the corpus tools to test real recordings without committing card data:
+
+```bash
+# Optional: fetch public reference samples into examples/irl/ (gitignored)
+python examples/fetch_irl_samples.py
+
+# Decode every WAV in examples/irl/ (or pass files/directories):
+python examples/check_wavs.py examples/irl
+make irl
+
+# Opt-in pytest run over the same directory:
+PYAUDIO_SQUARE_IRL_DIR=examples/irl python -m pytest tests/test_irl_samples.py
+```
+
+Drop any mono/stereo 8/16/24/32-bit PCM WAVs into `examples/irl/` and run
+`make irl`. The reporter prints `OK <file> <track>` or
+`FAIL <file> (<error>)` and exits nonzero when any sample fails, so it works in
+CI or scripts. Real card recordings can contain cardholder data and are
+gitignored; keep them local. See [examples/irl/README.md](examples/irl/README.md)
+for notes on public reference samples and raw-head recordings.
+
+Current public-sample results: alcrypto `mm-track1.wav` and `mm-track2.wav`
+decode cleanly; Nonannet's stereo 96 kHz raw magnetic-head recording fails with
+`No Peaks Detected` because it is a raw-head capture rather than Square-reader
+F2F audio. Use the corpus runner to see per-file status as more samples are
+added.
 ## Development
 
 ```bash

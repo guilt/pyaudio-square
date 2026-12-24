@@ -56,9 +56,9 @@ Expect:
   `--track 1` selects Track 1 explicitly, and the wrong `--track` exits 1.
 - `pyaudio-square --help` shows defaults: `--timeout 30.0`, `--retries 3`,
   `--rate` auto starting at 8000 Hz, and `--track auto`.
-- `pyaudio-square --version` prints `pyaudio-square 0.5.1`.
-- `dist/` contains `pyaudio_square-0.5.1-py3-none-any.whl` and
-  `pyaudio_square-0.5.1.tar.gz`, and `twine check dist/*` reports PASSED. The
+- `pyaudio-square --version` prints `pyaudio-square 0.6.0`.
+- `dist/` contains `pyaudio_square-0.6.0-py3-none-any.whl` and
+  `pyaudio_square-0.6.0.tar.gz`, and `twine check dist/*` reports PASSED. The
   sdist also builds and runs on Python 2.7 (see the CI legacy job).
 - With reader hardware attached, bare `pyaudio-square` listens, retries failed
   decodes up to three times, and stops within 30 s. `pyaudio-square -v` shows
@@ -69,3 +69,16 @@ Expect:
   `4929488398033016=09032010181100000001` when resampled to 8 kHz or higher
   (and also when reversed at 8 kHz); 6 kHz fails with `Bad Parity` on that
   recording.
+
+- IRL corpus checks:
+
+  ```bash
+  python examples/fetch_irl_samples.py     # optional: downloads 3 public samples
+  make irl                                # reports per-file OK/FAIL and summary
+  ```
+
+  Expected with the public samples: `mm-track1.wav` (Track 1) and
+  `mm-track2.wav` (Track 2) decode OK; `nonannet_test-recording.wav` is a raw
+  magnetic-head stereo 96 kHz capture (not Square F2F) and reports
+  `FAIL ... DecodeError: No Peaks Detected` (2/3 decoded). WAVs and
+  `SOURCES.txt` in `examples/irl/` are ignored by git and pruned from sdists.

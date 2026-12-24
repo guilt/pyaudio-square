@@ -1,9 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-24
 
-- Add regression tests checking every fixture PAN against Luhn, network prefix
-  ranges, PAN length, track length limits, expiry month, and service code.
+- Update README header badges to simple, encoded, version-free static badges
+  (fixes the broken/truncated GitHub badge URLs).
+- Add local IRL sample corpus tooling:
+  - `examples/check_wavs.py` / `make irl` decodes every WAV in a directory (or
+    listed files) and reports pass/fail with nonzero exit on failures.
+  - `examples/fetch_irl_samples.py` / `make irl-fetch` downloads public
+    reference samples (alcrypto `mm-track1.wav`, `mm-track2.wav`, Nonannet
+    raw-head test recording) with SHA-256 checks.
+  - `examples/irl/` holds local samples (WAVs and `SOURCES.txt` are gitignored
+    so real card data is not committed); `tests/test_irl_samples.py` runs over
+    `PYAUDIO_SQUARE_IRL_DIR` when set.
+- Public corpus check: alcrypto Track 1 and Track 2 samples decode; the
+  Nonannet stereo 96 kHz raw magnetic-head capture fails with
+  `No Peaks Detected` (raw head capture, not Square-reader F2F).
+- Add regression tests for Luhn/network-prefix/length checks on all fixture
+  PANs; 210 tests at 100% branch coverage.
 
 ## 0.5.1 — 2026-12-24
 

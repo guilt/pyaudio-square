@@ -3,5 +3,7 @@ include HOW_TO_VERIFY.md
 include LICENSE.md
 include README.md
 include requirements.txt
-recursive-include examples *.py *.wav
+recursive-include examples *.py
+recursive-include examples/wav *.wav
+prune examples/irl
 recursive-include tests *.py

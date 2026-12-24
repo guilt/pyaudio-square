@@ -1,6 +1,7 @@
 PYTHON ?= python3
+IRL_DIR ?= examples/irl
 .DEFAULT_GOAL := help
-.PHONY: help install test tests unit-tests coverage format lint examples build clean
+.PHONY: help install test tests unit-tests coverage format lint examples irl irl-fetch build clean
 
 help: ## Show this help
 	@$(PYTHON) -c "import re; f=open('Makefile').read(); [print('  {:<24s} {}'.format(*m.groups())) for m in re.finditer(r'^([a-z_-]+):.*?## (.+)', f, re.M)]"
@@ -25,6 +26,12 @@ lint: format ## Lint with ruff
 
 examples: ## Generate synthetic magstripe WAV files in examples/wav/
 	PYTHONPATH=. $(PYTHON) examples/make_magstripe_wav.py --outdir examples/wav
+
+irl: ## Decode every WAV in $(IRL_DIR) and report pass/fail
+	PYTHONPATH=. $(PYTHON) examples/check_wavs.py $(IRL_DIR)
+
+irl-fetch: ## Fetch public reference WAV samples into $(IRL_DIR)
+	PYTHONPATH=. $(PYTHON) examples/fetch_irl_samples.py --outdir $(IRL_DIR)
 
 build: ## Build sdist and wheel into dist/
 	$(PYTHON) -m build

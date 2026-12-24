@@ -1,0 +1,34 @@
+# Local IRL sample corpus
+
+Drop real-world WAV recordings here for local verification. This directory is
+for local files only: WAVs and `SOURCES.txt` are gitignored so recordings with
+real card data are not accidentally committed.
+
+Accepted inputs: mono or stereo PCM WAV, 8/16/24/32-bit, any sample rate
+(8 kHz or higher recommended).
+
+```bash
+# Optionally fetch public reference samples (not committed):
+python examples/fetch_irl_samples.py
+
+# Decode and report every WAV in this directory:
+make irl
+# or:
+python examples/check_wavs.py examples/irl
+python examples/check_wavs.py path/to/swipe.wav --track 1
+
+# Opt-in pytest run over the same directory:
+PYAUDIO_SQUARE_IRL_DIR=examples/irl python -m pytest tests/test_irl_samples.py
+```
+
+Notes:
+
+- `mm-track1.wav` and `mm-track2.wav` from Major Malfunction are generated F2F
+  reference samples; the current decoder handles both.
+- `nonannet_test-recording.wav` is a raw magnetic-head stereo 96 kHz capture
+  (not Square-reader F2F); it currently fails with `No Peaks Detected` and is
+  useful as a real-world negative test / future raw-head processing target.
+- Square-reader audio is expected to be F2F. Raw read-head captures may need
+  additional channel selection, amplification, filtering, or different peak
+  detection.
+- Do not commit real card recordings; they may contain cardholder data.

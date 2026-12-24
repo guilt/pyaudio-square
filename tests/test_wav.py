@@ -1,5 +1,6 @@
 import importlib.util
 import os
+import re
 import struct
 import wave
 
@@ -311,3 +312,71 @@ def test_read_wav_rejects_compressed_wav(monkeypatch):
     monkeypatch.setattr(wav_module.wave, "open", lambda *args, **kwargs: FakeWav())
     with pytest.raises(ValueError, match="uncompressed PCM WAV"):
         read_wav("fake.wav")
+
+
+# key -> (network name, IIN/prefix regex, allowed PAN lengths)
+NETWORK_RULES = {
+    "visa": ("Visa", r"^4", (13, 16, 19)),
+    "mastercard": (
+        "Mastercard",
+        r"^(5[1-5]|2(22[1-9]|2[3-9][0-9]|[3-6][0-9]{2}|7[01][0-9]|720))",
+        (16,),
+    ),
+    "amex": ("AmEx", r"^3[47]", (15,)),
+    "discover": (
+        "Discover",
+        r"^(6011|65|64[4-9]|622(12[6-9]|1[3-9][0-9]|[2-8][0-9]{2}|9[01][0-9]|92[0-5]))",
+        (16, 17, 18, 19),
+    ),
+    "rupay": ("RuPay", r"^(60|65|81|82|508)", (16,)),
+    "unionpay": ("UnionPay", r"^62", (16, 17, 18, 19)),
+    "jcb": ("JCB", r"^35(2[89]|[3-8][0-9])", (16, 17, 18, 19)),
+    "diners": ("Diners Club", r"^3(0[0-5]|[689])", (14, 16, 17, 18, 19)),
+}
+ALL_CARD_PANS = [("visa", "4111111111111111"), ("mastercard", "5555555555554444")] + [
+    (key, pan) for key, pan, _ in EXTRA_CARDS
+]
+
+
+def luhn_valid(pan):
+    total = 0
+    for index, char in enumerate(reversed(pan)):
+        digit = int(char)
+        if index % 2 == 1:
+            digit *= 2
+            if digit > 9:
+                digit -= 9
+        total += digit
+    return total % 10 == 0
+
+
+@pytest.mark.parametrize("key,pan", ALL_CARD_PANS)
+def test_fake_pan_meets_luhn_and_network_rules(key, pan):
+    _, pattern, lengths = NETWORK_RULES[key]
+    assert pan.isdigit()
+    assert len(pan) in lengths
+    assert re.match(pattern, pan) is not None
+    assert luhn_valid(pan)
+
+
+@pytest.mark.parametrize("filename,track_number,payload", TRACKS)
+def test_fixture_track_format_length_and_service_code(filename, track_number, payload):
+    assert len(payload) + 3 <= (79 if track_number == 1 else (40 if track_number == 2 else 107))
+    if track_number == 3:
+        return
+    if track_number == 1:
+        parts = payload.split("^")
+        assert len(parts) == 3
+        assert parts[0].startswith("B")
+        pan = parts[0][1:]
+        tail = parts[2]
+    else:
+        pan, tail = payload.split("=", 1)
+    expiry, service = tail[:4], tail[4:7]
+    assert 1 <= int(expiry[2:4]) <= 12
+    assert service in ("101", "121")
+    key = filename.split("_")[1]
+    _, pattern, lengths = NETWORK_RULES[key]
+    assert len(pan) in lengths
+    assert re.match(pattern, pan) is not None
+    assert luhn_valid(pan)

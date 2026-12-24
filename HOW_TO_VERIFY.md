@@ -33,7 +33,8 @@ Expect:
   rate negotiation/fallback, `SwipeData.rate`, reversed/inverted waveforms,
   short preambles, low noise, and generator round-trips at 8000, 11025, 16000,
   22050, 44100, and 48000 Hz, plus the eight card-network fixtures. Coverage
-  is 100% branch coverage (185 tests).
+  is 100% branch coverage (210 tests), including Luhn/network-prefix checks
+  for every fixture PAN.
 - `make examples` prints and writes 17 fake 8 kHz test tracks: Tracks 1 and 2
   for Visa, Mastercard, AmEx, Discover, RuPay, UnionPay, JCB, and Diners Club
   (`track{1,2}_<network>_test.wav`), plus the generic `track3_test.wav`.

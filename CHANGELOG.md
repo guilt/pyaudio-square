@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add regression tests checking every fixture PAN against Luhn, network prefix
+  ranges, PAN length, track length limits, expiry month, and service code.
+
 ## 0.5.1 — 2026-12-24
 
 - Add synthetic Luhn-valid Track 1 and Track 2 WAV fixtures for AmEx

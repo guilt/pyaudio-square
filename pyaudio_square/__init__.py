@@ -22,7 +22,7 @@ from .reader import (
 )
 from .wav import decode_wav, read_wav
 
-__version__ = "0.7.2"
+__version__ = "0.7.3"
 __all__ = [
     "CHANNELS",
     "FALLBACK_RATES",

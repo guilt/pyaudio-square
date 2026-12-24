@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.3 — 2026-12-24
+
+- Remove `tests/tools/` and its scripts entirely. Fold the synthetic WAV
+  generator and public-corpus fetch/clean helpers into `tests/support.py`
+  (run `python -m tests.support` or `make fixtures` for fixtures), and drop
+  the separate `check_wavs.py`/`fetch_irl_samples.py` CLIs.
+- `tests/conftest.py` now handles the IRL corpus prerequisite: pytest fetches
+  the public samples into `tests/irl_corpus/` before collection and registers
+  an `atexit` cleanup that removes only downloaded files (custom local WAVs
+  remain). `make irl` runs the IRL corpus tests; `make tests` runs the suite;
+  no shell fetch/cleanup trap is needed.
+- Move all WAV fixtures to `tests/fixtures/wav/` only; `tests/test_corpus.py`
+  replaces `test_tools.py` and covers corpus helpers.
+- Simplify docs (`README.md`, standard `DEVELOP.md`, `tests/irl_corpus/README.md`)
+  around the single `tests/` tree; CI drops separate corpus fetch/cleanup steps.
+- Version 0.7.3.
+
 ## 0.7.2 — 2026-12-24
 
 - Consolidate all test assets under `tests/`: move generated WAV fixtures from

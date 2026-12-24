@@ -39,7 +39,7 @@ for _key, _pan, _label in EXTRA_CARDS:
 
 
 def load_generator():
-    path = os.path.join(REPO_ROOT, "examples", "make_magstripe_wav.py")
+    path = os.path.join(REPO_ROOT, "tests", "make_magstripe_wav.py")
     spec = importlib.util.spec_from_file_location("make_magstripe_wav", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

@@ -6,11 +6,13 @@ automated checks below.
 
 ```bash
 python -m pip install -e ".[dev]"   # or install PortAudio first, see README
-make tests                          # coverage gate 80%
+make tests                          # fetch IRL corpus, pytest, remove corpus
 make lint
 make examples                       # regenerate 8 kHz examples/wav/*.wav
 python -m build && python -m twine check dist/*
 pyaudio-square --version
+square-reader --version
+square_reader --version
 python -m pyaudio_square --version
 pyaudio-square --help               # see --timeout / --retries / --rate defaults
 pyaudio-square --wav examples/wav/track1_visa_test.wav
@@ -33,8 +35,8 @@ Expect:
   rate negotiation/fallback, `SwipeData.rate`, reversed/inverted waveforms,
   short preambles, low noise, and generator round-trips at 8000, 11025, 16000,
   22050, 44100, and 48000 Hz, plus the eight card-network fixtures. Coverage
-  is 100% branch coverage (210 tests), including Luhn/network-prefix checks
-  for every fixture PAN.
+  is 100% branch coverage (213 collected: 212 passed, 1 known raw-head xfail),
+  including Luhn/network-prefix checks for every fixture PAN.
 - `make examples` prints and writes 17 fake 8 kHz test tracks: Tracks 1 and 2
   for Visa, Mastercard, AmEx, Discover, RuPay, UnionPay, JCB, and Diners Club
   (`track{1,2}_<network>_test.wav`), plus the generic `track3_test.wav`.
@@ -56,9 +58,10 @@ Expect:
   `--track 1` selects Track 1 explicitly, and the wrong `--track` exits 1.
 - `pyaudio-square --help` shows defaults: `--timeout 30.0`, `--retries 3`,
   `--rate` auto starting at 8000 Hz, and `--track auto`.
-- `pyaudio-square --version` prints `pyaudio-square 0.6.0`.
-- `dist/` contains `pyaudio_square-0.6.0-py3-none-any.whl` and
-  `pyaudio_square-0.6.0.tar.gz`, and `twine check dist/*` reports PASSED. The
+- `pyaudio-square --version`, `square-reader --version`, and `square_reader --version`
+  all print `pyaudio-square 0.7.0`. The old root `square_reader.py` is gone.
+- `dist/` contains `pyaudio_square-0.7.0-py3-none-any.whl` and
+  `pyaudio_square-0.7.0.tar.gz`, and `twine check dist/*` reports PASSED. The
   sdist also builds and runs on Python 2.7 (see the CI legacy job).
 - With reader hardware attached, bare `pyaudio-square` listens, retries failed
   decodes up to three times, and stops within 30 s. `pyaudio-square -v` shows
@@ -73,7 +76,7 @@ Expect:
 - IRL corpus checks:
 
   ```bash
-  python examples/fetch_irl_samples.py     # optional: downloads 3 public samples
+  make irl-fetch                          # downloads 3 public samples to tests/irl_corpus
   make irl                                # reports per-file OK/FAIL and summary
   ```
 
@@ -81,4 +84,5 @@ Expect:
   `mm-track2.wav` (Track 2) decode OK; `nonannet_test-recording.wav` is a raw
   magnetic-head stereo 96 kHz capture (not Square F2F) and reports
   `FAIL ... DecodeError: No Peaks Detected` (2/3 decoded). WAVs and
-  `SOURCES.txt` in `examples/irl/` are ignored by git and pruned from sdists.
+  `SOURCES.txt` in `tests/irl_corpus/` are ignored by git and pruned from sdists;
+  `make tests` and CI fetch before pytest and clean up afterward.

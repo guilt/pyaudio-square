@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 — 2026-12-24
+
+- Move test tooling from `examples/` to `tests/`: `make_magstripe_wav.py`,
+  `fetch_irl_samples.py`, `check_wavs.py`, and the gitignored
+  `tests/irl_corpus/` drop folder. `examples/` now holds only generated WAV
+  fixtures.
+- `make tests` and CI now fetch the public IRL corpus before pytest and remove
+  it afterward with `fetch_irl_samples.py --clean`; pytest accepts
+  `PYAUDIO_SQUARE_IRL_DIR` and marks the known raw-head sample as xfail.
+- Remove the legacy root `square_reader.py` script. Install `square-reader` and
+  `square_reader` console scripts as aliases of `pyaudio-square`.
+- Update README/HOW_TO_VERIFY for the new layout and flow; version 0.7.0.
+
 ## 0.6.0 — 2026-12-24
 
 - Update README header badges to simple, encoded, version-free static badges

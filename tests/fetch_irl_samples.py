@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Download public reference WAV samples into examples/irl/ for local testing.
+"""Download or remove public reference WAV samples in tests/irl_corpus/.
 
 These files are not redistributed in the repository. Keep real card recordings
 private: magnetic-stripe data may contain sensitive payment-card information.
@@ -18,6 +18,7 @@ except ImportError:  # pragma: no cover - Python 2.7
     from urllib2 import urlopen
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_IRL_DIR = os.path.join(REPO_ROOT, "tests", "irl_corpus")
 
 SAMPLES = [
     (
@@ -42,14 +43,32 @@ SAMPLES = [
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Download public reference WAV samples.")
+    parser = argparse.ArgumentParser(description="Download or remove public reference WAV samples.")
     parser.add_argument(
         "--outdir",
-        default=os.path.join(REPO_ROOT, "examples", "irl"),
-        help="destination directory (default: examples/irl)",
+        default=DEFAULT_IRL_DIR,
+        help="corpus directory (default: tests/irl_corpus)",
     )
     parser.add_argument("--force", action="store_true", help="overwrite existing files")
+    parser.add_argument("--clean", action="store_true", help="remove downloaded corpus files and exit")
     args = parser.parse_args(argv)
+
+    if args.clean:
+        removed = []
+        for filename, _, _, _ in SAMPLES:
+            path = os.path.join(args.outdir, filename)
+            if os.path.exists(path):
+                os.remove(path)
+                removed.append(path)
+        sources_path = os.path.join(args.outdir, "SOURCES.txt")
+        if os.path.exists(sources_path):
+            os.remove(sources_path)
+            removed.append(sources_path)
+        for path in removed:
+            print("removed %s" % path)
+        if not removed:
+            print("nothing to remove in %s" % args.outdir)
+        return 0
 
     if not os.path.isdir(args.outdir):
         os.makedirs(args.outdir)

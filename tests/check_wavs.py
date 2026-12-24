@@ -37,8 +37,8 @@ def main(argv=None):
     parser.add_argument(
         "paths",
         nargs="*",
-        default=[os.path.join(REPO_ROOT, "examples", "irl")],
-        help="WAV files or directories to scan (default: examples/irl)",
+        default=[os.path.join(REPO_ROOT, "tests", "irl_corpus")],
+        help="WAV files or directories to scan (default: tests/irl_corpus)",
     )
     parser.add_argument(
         "--track",

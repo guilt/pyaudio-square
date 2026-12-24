@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0 — 2026-12-24
+
+- Add Track 1 support: 7-bit alphanumeric encoding/decoding (6 data bits + odd
+  parity), `%` / `?` sentinels, LRC validation, `alnum_chr`,
+  `get_track1_chars`, and Track 1 WAV fixtures.
+- Explicitly support Track 3 (same 5-bit BCD framing as Track 2) with a Track 3
+  fixture and tests.
+- Add ``--track auto|1|2|3`` to the CLI and `track=` to `decode_swipe` /
+  `decode_wav`; auto tries Track 2/3 BCD first, then Track 1.
+- Robustness: alternate sync alignments for short preambles (works with as few
+  as three leading zero bits), reversed sample order (backwards swipes),
+  inverted polarity, low-amplitude noise, and amplitudes down to 200 LSB.
+- Add clear errors: `No Peaks Detected`, `Bad Parity` (strict nonzero even
+  parity groups), plus unsupported-track validation.
+- WAV input now normalizes stereo PCM and 8/16/24/32-bit PCM to mono 16-bit;
+  rejects unsupported channel counts, sample widths, and compressed WAVs with
+  clear messages.
+- Example generator emits five 8 kHz fixtures covering Tracks 1, 2, and 3, with
+  62-bit ISO-style clocking zeros, and accepts `--track` plus reverse/polarity
+  helpers.
+- Tests expanded to 113 cases with 100% branch coverage.
+
 ## 0.4.0 — 2026-12-24
 
 - Stream `get_bits`, `get_bytes`, and `decode_swipe` so large recordings do not

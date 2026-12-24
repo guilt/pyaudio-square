@@ -2,13 +2,15 @@
 
 The reader emits a square-wave audio signal on the microphone input. These
 helpers find the signal peaks, turn peak intervals into bits, pack the bits
-into odd-parity BCD bytes, and decode the resulting track string.
+into odd-parity characters, and decode Track 1 (7-bit alphanumeric) or
+Track 2/3 (5-bit BCD) track strings.
 """
 
 from __future__ import print_function
 
 import array
 import audioop
+import itertools
 import sys
 import time
 from collections import deque
@@ -69,6 +71,20 @@ def _as_int16_samples(data):
     else:  # pragma: no cover - Python 2 array API
         samples.fromstring(data[:usable])
     return samples
+
+
+def _reverse_samples(data):
+    """Reverse 16-bit sample order (for swipes recorded backwards)."""
+    usable = len(data) - (len(data) % SAMPLE_WIDTH)
+    samples = array.array("h")
+    if hasattr(samples, "frombytes"):
+        samples.frombytes(data[:usable])
+    else:  # pragma: no cover - Python 2 array API
+        samples.fromstring(data[:usable])
+    samples.reverse()
+    if hasattr(samples, "tobytes"):
+        return samples.tobytes()
+    return samples.tostring()  # pragma: no cover - Python 2 array API
 
 
 def _is_invalid_sample_rate(error):
@@ -258,10 +274,10 @@ def get_peaks(data, rate=None):
         i += 1
 
 
-def get_bits(peaks):
-    """Yield bits from peak intervals, discarding sync peaks and tracking clocks."""
+def get_bits(peaks, skip=5):
+    """Yield bits from peak intervals, skipping sync peaks and tracking clocks."""
     intervals = iter(peaks)
-    for _ in range(5):
+    for _ in range(skip):
         try:
             next(intervals)
         except StopIteration:
@@ -297,8 +313,13 @@ def get_bits(peaks):
         clocks.popleft()
 
 
-def get_bytes(bits, width=5):
-    """Yield odd-parity BCD byte groups from a bit stream, stripping leading 0s."""
+def get_bytes(bits, width=5, strict=False):
+    """Yield odd-parity character groups from a bit stream, stripping leading 0s.
+
+    With ``strict=True`` a non-zero group with even parity raises
+    :class:`DecodeError` instead of ending the stream; all-zero groups still
+    end the stream because trailing clock zeros are normal.
+    """
     if width < 1:
         return
     pending = []
@@ -311,36 +332,49 @@ def get_bytes(bits, width=5):
         pending.append(bit)
         if len(pending) == width:
             if sum(pending) % 2 != 1:
+                if strict and any(pending):
+                    raise DecodeError("Bad Parity")
                 return
             yield pending
             pending = []
 
 
+def _bits_value(byte):
+    value = 0
+    for i, bit in enumerate(byte[:-1]):
+        value |= bit << i
+    return value
+
+
 def bcd_chr(byte):
-    return chr(int("".join(map(str, byte[-2::-1])), 2) + 48)
+    return chr(_bits_value(byte) + 48)
 
 
-def get_bcd_chars(_bytes):
+def alnum_chr(byte):
+    return chr(_bits_value(byte) + 32)
+
+
+def _get_chars(_bytes, chr_func, start_sentinel):
     _bytes = list(_bytes)
 
     if not _bytes:
         raise DecodeError("No Start Sentinel")
 
-    if bcd_chr(_bytes[0]) != ";":
-        # Try reversed
+    if chr_func(_bytes[0]) != start_sentinel:
+        # Try reversed orientation (reversed characters, reversed bits)
         _bytes = [byte[::-1] for byte in reversed(_bytes)]
 
     ibytes = iter(_bytes)
     start = next(ibytes)
 
-    if bcd_chr(start) != ";":
+    if chr_func(start) != start_sentinel:
         raise DecodeError("No Start Sentinel")
 
     lrc = list(start)
     try:
         while True:
             byte = next(ibytes)
-            char = bcd_chr(byte)
+            char = chr_func(byte)
 
             for i in range(len(lrc) - 1):
                 lrc[i] = (lrc[i] + byte[i]) % 2
@@ -358,10 +392,86 @@ def get_bcd_chars(_bytes):
         raise DecodeError("No End Sentinel")
 
 
-def decode_swipe(data, rate=None):
-    """Decode raw audio bytes from one swipe into the card's track string."""
+def get_bcd_chars(_bytes):
+    """Yield Track 2/3 BCD characters from 5-bit odd-parity groups."""
+    return _get_chars(_bytes, bcd_chr, ";")
+
+
+def get_track1_chars(_bytes):
+    """Yield Track 1 alphanumeric characters from 7-bit odd-parity groups."""
+    return _get_chars(_bytes, alnum_chr, "%")
+
+
+def _normalize_track(track):
+    if track is None:
+        return (2, 1)
+    if not isinstance(track, int):
+        key = str(track).strip().lower()
+        if key == "auto":
+            return (2, 1)
+        try:
+            track = int(key)
+        except ValueError:
+            raise ValueError("unsupported track: %r" % (track,))
+    if track in (1, 2, 3):
+        return (track,)
+    raise ValueError("unsupported track: %r" % (track,))
+
+
+def _decode_track(data, rate, track, skip=5):
+    peaks = get_peaks(data, rate=rate)
+    try:
+        first_peak = next(peaks)
+    except StopIteration:
+        raise DecodeError("No Peaks Detected")
+
+    bits = get_bits(itertools.chain((first_peak,), peaks), skip=skip)
+    if track == 1:
+        groups = get_bytes(bits, width=7, strict=True)
+        return "".join(get_track1_chars(groups))
+    groups = get_bytes(bits, width=5, strict=True)
+    return "".join(get_bcd_chars(groups))
+
+
+def _try_tracks(data, rate, tracks, skips):
+    first_error = None
+    for track in tracks:
+        for skip in skips:
+            try:
+                return _decode_track(data, rate, track, skip=skip)
+            except DecodeError as error:
+                if first_error is None:
+                    first_error = error
+                if str(error) == "No Peaks Detected":
+                    raise
+    raise first_error
+
+
+def decode_swipe(data, rate=None, track="auto"):
+    """Decode raw audio bytes from one swipe into the card's track string.
+
+    ``track`` may be ``"auto"`` (try Track 2/3 BCD, then Track 1), ``None``
+    (same as auto), or 1, 2, 3 (also accepted as strings). Failed attempts
+    retry alternate sync alignments and reversed sample order.
+    """
     rate = _resolve_rate(data, rate)
-    return "".join(get_bcd_chars(get_bytes(get_bits(get_peaks(data, rate=rate)))))
+    tracks = _normalize_track(track)
+    first_error = None
+    variants = [data]
+
+    for variant_index in (0, 1):
+        if variant_index == 1:
+            variants.append(_reverse_samples(data))
+        variant = variants[variant_index]
+        for skips in ((5,), (0, 1, 2, 3, 4)):
+            try:
+                return _try_tracks(variant, rate, tracks, skips)
+            except DecodeError as error:
+                if first_error is None:
+                    first_error = error
+                if str(error) == "No Peaks Detected":
+                    raise
+    raise first_error
 
 
 class DecodeError(Exception):

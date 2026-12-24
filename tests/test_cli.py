@@ -11,6 +11,7 @@ def test_build_parser_defaults():
     assert args.timeout == cli.DEFAULT_TIMEOUT == 30.0
     assert args.retries == cli.DEFAULT_RETRIES == 3
     assert args.rate is None
+    assert args.track == "auto"
 
 
 def test_version_flag(capsys):
@@ -28,7 +29,7 @@ def test_main_prints_decoded_swipe(monkeypatch, capsys):
         return b"audio"
 
     monkeypatch.setattr(cli, "get_swipe", fake_get_swipe)
-    monkeypatch.setattr(cli, "decode_swipe", lambda data: ";4111?")
+    monkeypatch.setattr(cli, "decode_swipe", lambda data, track=None: ";4111?")
 
     assert cli.main([]) == 0
     captured = capsys.readouterr()
@@ -46,12 +47,45 @@ def test_main_forwards_verbose_and_rate_flags(monkeypatch):
         seen.update(verbose=verbose, rate=rate, timeout=timeout)
         return b"audio"
 
+    def fake_decode_swipe(data, track=None):
+        seen["track"] = track
+        return ";4111?"
+
     monkeypatch.setattr(cli, "get_swipe", fake_get_swipe)
-    monkeypatch.setattr(cli, "decode_swipe", lambda data: ";4111?")
+    monkeypatch.setattr(cli, "decode_swipe", fake_decode_swipe)
 
     assert cli.main(["-v", "--rate", "16000"]) == 0
     assert seen["verbose"] is True
     assert seen["rate"] == 16000
+    assert seen["track"] is None
+
+
+def test_main_forwards_track_flag(monkeypatch):
+    seen = {}
+
+    def fake_decode_swipe(data, track=None):
+        seen["track"] = track
+        return "%TEST?"
+
+    monkeypatch.setattr(cli, "get_swipe", lambda **kwargs: b"audio")
+    monkeypatch.setattr(cli, "decode_swipe", fake_decode_swipe)
+
+    assert cli.main(["--track", "1"]) == 0
+    assert seen["track"] == 1
+
+
+def test_main_forwards_track_flag_to_wav_decoder(monkeypatch, capsys):
+    seen = {}
+
+    def fake_decode_wav(path, track="auto"):
+        seen.update(path=path, track=track)
+        return "track1"
+
+    monkeypatch.setattr(cli, "decode_wav", fake_decode_wav)
+
+    assert cli.main(["--wav", "fake.wav", "--track", "1"]) == 0
+    assert seen == {"path": "fake.wav", "track": 1}
+    assert capsys.readouterr().out == "track1\n"
 
 
 def test_main_timeout_zero_disables_deadline(monkeypatch):
@@ -62,7 +96,7 @@ def test_main_timeout_zero_disables_deadline(monkeypatch):
         return b"audio"
 
     monkeypatch.setattr(cli, "get_swipe", fake_get_swipe)
-    monkeypatch.setattr(cli, "decode_swipe", lambda data: ";4111?")
+    monkeypatch.setattr(cli, "decode_swipe", lambda data, track=None: ";4111?")
 
     assert cli.main(["--timeout", "0"]) == 0
     assert seen["timeout"] is None
@@ -75,7 +109,7 @@ def test_main_reports_decode_error_without_retries(monkeypatch, capsys):
         calls.append(timeout)
         return b"audio"
 
-    def bad_decode(data):
+    def bad_decode(data, track=None):
         raise DecodeError("Bad LRC")
 
     monkeypatch.setattr(cli, "get_swipe", fake_get_swipe)
@@ -95,7 +129,7 @@ def test_main_retries_decode_errors_then_succeeds(monkeypatch, capsys):
         attempts["count"] += 1
         return b"audio-%d" % attempts["count"]
 
-    def flaky_decode(data):
+    def flaky_decode(data, track=None):
         if data != b"audio-3":
             raise DecodeError("Bad LRC")
         return ";4111?"
@@ -119,7 +153,7 @@ def test_main_gives_up_after_retry_budget(monkeypatch, capsys):
         calls.append(1)
         return b"audio"
 
-    def bad_decode(data):
+    def bad_decode(data, track=None):
         raise DecodeError("Bad LRC")
 
     monkeypatch.setattr(cli, "get_swipe", fake_get_swipe)
@@ -156,7 +190,7 @@ def test_main_overall_deadline_stops_before_retry(monkeypatch, capsys):
     def fake_get_swipe(verbose=False, rate=None, timeout=None):
         return b"audio"
 
-    def bad_decode(data):
+    def bad_decode(data, track=None):
         raise DecodeError("Bad LRC")
 
     monkeypatch.setattr(cli.time, "monotonic", lambda: next(times))
@@ -186,8 +220,11 @@ def test_main_reports_device_error_without_retry(monkeypatch, capsys):
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize("argv", [["--timeout", "-1"], ["--retries", "-1"], ["--rate", "0"]])
-def test_invalid_numeric_flags_exit_with_usage_error(argv):
+@pytest.mark.parametrize(
+    "argv",
+    [["--timeout", "-1"], ["--retries", "-1"], ["--rate", "0"], ["--track", "9"]],
+)
+def test_invalid_flags_exit_with_usage_error(argv):
     with pytest.raises(SystemExit) as excinfo:
         cli.main(argv)
     assert excinfo.value.code == 2

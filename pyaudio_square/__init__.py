@@ -9,6 +9,7 @@ from .reader import (
     DecodeError,
     SwipeData,
     SwipeTimeout,
+    alnum_chr,
     bcd_chr,
     decode_swipe,
     get_bcd_chars,
@@ -17,10 +18,11 @@ from .reader import (
     get_peaks,
     get_samples,
     get_swipe,
+    get_track1_chars,
 )
 from .wav import decode_wav, read_wav
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 __all__ = [
     "CHANNELS",
     "FALLBACK_RATES",
@@ -33,6 +35,7 @@ __all__ = [
     "SwipeData",
     "SwipeTimeout",
     "__version__",
+    "alnum_chr",
     "bcd_chr",
     "decode_swipe",
     "decode_wav",
@@ -42,5 +45,6 @@ __all__ = [
     "get_peaks",
     "get_samples",
     "get_swipe",
+    "get_track1_chars",
     "read_wav",
 ]

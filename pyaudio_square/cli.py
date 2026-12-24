@@ -28,13 +28,19 @@ def build_parser():
     source.add_argument(
         "--wav",
         metavar="PATH",
-        help="decode a mono 16-bit PCM WAV file instead of listening on the microphone",
+        help="decode a PCM WAV file instead of listening on the microphone",
     )
     source.add_argument(
         "-v",
         "--verbose",
         action="store_true",
         help="print audio-level diagnostics to stderr while listening",
+    )
+    parser.add_argument(
+        "--track",
+        choices=("auto", "1", "2", "3"),
+        default="auto",
+        help="magstripe track to decode (default: %(default)s)",
     )
     parser.add_argument(
         "--timeout",
@@ -71,9 +77,11 @@ def main(argv=None):
     if args.rate is not None and args.rate <= 0:
         parser.error("--rate must be > 0")
 
+    track = None if args.track == "auto" else int(args.track)
+
     if args.wav:
         try:
-            print(decode_wav(args.wav))
+            print(decode_wav(args.wav, track=track))
         except (DecodeError, EOFError, IOError, OSError, ValueError, wave.Error) as error:
             print(error, file=sys.stderr)
             return 1
@@ -91,7 +99,7 @@ def main(argv=None):
 
         try:
             captured = get_swipe(verbose=args.verbose, rate=args.rate, timeout=remaining)
-            track = decode_swipe(captured)
+            track_text = decode_swipe(captured, track=track)
         except SwipeTimeout as error:
             print(error, file=sys.stderr)
             return TIMEOUT_EXIT_CODE
@@ -105,7 +113,7 @@ def main(argv=None):
             print(error, file=sys.stderr)
             return 1
 
-        print(track)
+        print(track_text)
         return 0
 
     return 1  # pragma: no cover - loop either returns or raises

@@ -10,6 +10,7 @@ from pyaudio_square import (
     DecodeError,
     SwipeData,
     SwipeTimeout,
+    alnum_chr,
     bcd_chr,
     decode_swipe,
     get_bcd_chars,
@@ -18,6 +19,7 @@ from pyaudio_square import (
     get_peaks,
     get_samples,
     get_swipe,
+    get_track1_chars,
 )
 
 
@@ -35,6 +37,23 @@ def encode_track(payload):
         for i in range(len(lrc) - 1):
             lrc[i] = (lrc[i] + byte[i]) % 2
     lrc[-1] = sum(lrc[:-1], 1) % 2
+    return data + [lrc]
+
+
+def encode_track1_char(char):
+    value = ord(char) - 32
+    bits = [(value >> i) & 1 for i in range(6)]
+    parity = 1 ^ (sum(bits) & 1)
+    return bits + [parity]
+
+
+def encode_track1(payload):
+    data = [encode_track1_char(char) for char in "%" + payload + "?"]
+    lrc = [0, 0, 0, 0, 0, 0, 0]
+    for byte in data:
+        for i in range(6):
+            lrc[i] ^= byte[i]
+    lrc[6] = 1 ^ (sum(lrc[:6]) & 1)
     return data + [lrc]
 
 
@@ -256,14 +275,14 @@ def test_decode_swipe_composes_decoder_stages(monkeypatch):
 
     def fake_peaks(data, rate=None):
         calls.append(("peaks", data, rate))
-        return ["peaks"]
+        return iter(["peak-1", "peak-2"])
 
-    def fake_bits(peaks):
-        calls.append(("bits", peaks))
+    def fake_bits(peaks, skip=5):
+        calls.append(("bits", list(peaks), skip))
         return ["bits"]
 
-    def fake_bytes(bits):
-        calls.append(("bytes", bits))
+    def fake_bytes(bits, width=5, strict=False):
+        calls.append(("bytes", bits, width, strict))
         return ["bytes"]
 
     def fake_bcd(data):
@@ -280,17 +299,52 @@ def test_decode_swipe_composes_decoder_stages(monkeypatch):
     assert decode_swipe(b"audio", rate=16000) == ";4111?"
     assert calls == [
         ("peaks", b"audio", 44100),
-        ("bits", ["peaks"]),
-        ("bytes", ["bits"]),
+        ("bits", ["peak-1", "peak-2"], 5),
+        ("bytes", ["bits"], 5, True),
         ("bcd", ["bytes"]),
         ("peaks", b"audio", 8000),
-        ("bits", ["peaks"]),
-        ("bytes", ["bits"]),
+        ("bits", ["peak-1", "peak-2"], 5),
+        ("bytes", ["bits"], 5, True),
         ("bcd", ["bytes"]),
         ("peaks", b"audio", 16000),
-        ("bits", ["peaks"]),
-        ("bytes", ["bits"]),
+        ("bits", ["peak-1", "peak-2"], 5),
+        ("bytes", ["bits"], 5, True),
         ("bcd", ["bytes"]),
+    ]
+
+
+def test_decode_swipe_track1_composes_stages(monkeypatch):
+    from pyaudio_square import reader
+
+    calls = []
+
+    def fake_peaks(data, rate=None):
+        calls.append(("peaks", data, rate))
+        return iter(["peak-1", "peak-2"])
+
+    def fake_bits(peaks, skip=5):
+        calls.append(("bits", list(peaks), skip))
+        return ["bits"]
+
+    def fake_bytes(bits, width=5, strict=False):
+        calls.append(("bytes", bits, width, strict))
+        return ["groups"]
+
+    def fake_track1(data):
+        calls.append(("track1", data))
+        return iter("%TRACK1?")
+
+    monkeypatch.setattr(reader, "get_peaks", fake_peaks)
+    monkeypatch.setattr(reader, "get_bits", fake_bits)
+    monkeypatch.setattr(reader, "get_bytes", fake_bytes)
+    monkeypatch.setattr(reader, "get_track1_chars", fake_track1)
+
+    assert decode_swipe(b"audio", track=1) == "%TRACK1?"
+    assert calls == [
+        ("peaks", b"audio", 44100),
+        ("bits", ["peak-1", "peak-2"], 5),
+        ("bytes", ["bits"], 7, True),
+        ("track1", ["groups"]),
     ]
 
 
@@ -425,3 +479,86 @@ def test_get_swipe_requires_pyaudio_when_called(monkeypatch):
     monkeypatch.setitem(sys.modules, "pyaudio", None)
     with pytest.raises(ModuleNotFoundError):
         get_swipe()
+
+
+def test_alnum_chr_maps_track1_characters():
+    assert alnum_chr(encode_track1_char(" ")) == " "
+    assert alnum_chr(encode_track1_char("%")) == "%"
+    assert alnum_chr(encode_track1_char("A")) == "A"
+    assert alnum_chr(encode_track1_char("^")) == "^"
+    assert alnum_chr(encode_track1_char("?")) == "?"
+
+
+def test_get_track1_chars_decodes_payload():
+    payload = "B4111111111111111^VISA/TEST^29121010000000000000"
+    assert "".join(get_track1_chars(encode_track1(payload))) == payload
+
+
+def test_get_track1_chars_accepts_reversed_stream():
+    payload = "B4111111111111111^VISA/TEST^29121010000000000000"
+    reversed_stream = [byte[::-1] for byte in reversed(encode_track1(payload))]
+    assert "".join(get_track1_chars(reversed_stream)) == payload
+
+
+def test_get_track1_chars_does_not_mutate_input_bytes():
+    track = encode_track1("B4111111111111111^VISA/TEST^29121010000000000000")
+    first_before = list(track[0])
+    assert "".join(get_track1_chars(track)) == "B4111111111111111^VISA/TEST^29121010000000000000"
+    assert track[0] == first_before
+
+
+def test_get_track1_chars_rejects_invalid_streams():
+    with pytest.raises(DecodeError, match="No Start Sentinel"):
+        list(get_track1_chars([]))
+    with pytest.raises(DecodeError, match="No Start Sentinel"):
+        list(get_track1_chars([encode_track1_char("A"), encode_track1_char("?")]))
+    with pytest.raises(DecodeError, match="No End Sentinel"):
+        list(get_track1_chars([encode_track1_char("%"), encode_track1_char("A")]))
+    track = encode_track1("B4111111111111111")
+    track[-1][0] ^= 1
+    with pytest.raises(DecodeError, match="Bad LRC"):
+        list(get_track1_chars(track))
+
+
+def test_get_bytes_strict_parity_raises_but_ignores_zero_tail():
+    first = encode_char(";")
+    with pytest.raises(DecodeError, match="Bad Parity"):
+        list(get_bytes(first + [1, 1, 0, 0, 0], strict=True))
+    assert list(get_bytes(first + [0, 0, 0, 0, 0], strict=True)) == [first]
+
+
+def test_get_bits_accepts_custom_skip():
+    assert list(get_bits([100] * 6, skip=0)) == [0, 0, 0, 0]
+    assert list(get_bits([100] * 6, skip=2)) == [0, 0]
+    assert list(get_bits([100] * 6, skip=10)) == []
+
+
+def test_normalize_track():
+    from pyaudio_square.reader import _normalize_track
+
+    assert _normalize_track(None) == (2, 1)
+    assert _normalize_track("auto") == (2, 1)
+    assert _normalize_track("1") == (1,)
+    assert _normalize_track(2) == (2,)
+    assert _normalize_track(3) == (3,)
+    for bad in (0, 4, "9", "x"):
+        with pytest.raises(ValueError, match="unsupported track"):
+            _normalize_track(bad)
+
+
+def test_decode_swipe_rejects_unsupported_track():
+    with pytest.raises(ValueError, match="unsupported track"):
+        decode_swipe(b"audio", track=9)
+
+
+def test_decode_swipe_reports_no_peaks():
+    with pytest.raises(DecodeError, match="No Peaks Detected"):
+        decode_swipe(b"\x00" * 2000, rate=8000)
+
+
+def test_reverse_samples_reverses_16bit_order():
+    from pyaudio_square.reader import _reverse_samples
+
+    pcm = struct.pack("<3h", 1, -2, 3)
+    assert _reverse_samples(pcm) == struct.pack("<3h", 3, -2, 1)
+    assert _reverse_samples(pcm + b"\x7f") == struct.pack("<3h", 3, -2, 1)

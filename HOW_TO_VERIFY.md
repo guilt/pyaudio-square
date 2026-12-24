@@ -15,6 +15,10 @@ python -m pyaudio_square --version
 pyaudio-square --help               # see --timeout / --retries / --rate defaults
 pyaudio-square --wav examples/wav/track1_visa_test.wav
 pyaudio-square --wav examples/wav/track2_visa_test.wav
+pyaudio-square --wav examples/wav/track2_amex_test.wav
+pyaudio-square --wav examples/wav/track1_discover_test.wav
+pyaudio-square --wav examples/wav/track2_rupay_test.wav
+pyaudio-square --wav examples/wav/track2_unionpay_test.wav
 pyaudio-square --wav examples/wav/track3_test.wav
 pyaudio-square --help               # includes --track auto|1|2|3
 ```
@@ -28,25 +32,32 @@ Expect:
   (mono/stereo, 8/16/24/32-bit), CLI track selection/retries/timeout `124`,
   rate negotiation/fallback, `SwipeData.rate`, reversed/inverted waveforms,
   short preambles, low noise, and generator round-trips at 8000, 11025, 16000,
-  22050, 44100, and 48000 Hz. Coverage is 100% branch coverage (113 tests).
-- `make examples` prints and writes five fake 8 kHz test tracks:
+  22050, 44100, and 48000 Hz, plus the eight card-network fixtures. Coverage
+  is 100% branch coverage (185 tests).
+- `make examples` prints and writes 17 fake 8 kHz test tracks: Tracks 1 and 2
+  for Visa, Mastercard, AmEx, Discover, RuPay, UnionPay, JCB, and Diners Club
+  (`track{1,2}_<network>_test.wav`), plus the generic `track3_test.wav`.
+  Examples:
 
   ```text
   examples/wav/track1_visa_test.wav  B4111111111111111^VISA/TEST^29121010000000000000
-  examples/wav/track1_mastercard_test.wav  B5555555555554444^MC/CARD^3005121345678901
   examples/wav/track2_visa_test.wav  4111111111111111=2912101000000000000
-  examples/wav/track2_mastercard_test.wav  5555555555554444=3005121345678901
+  examples/wav/track2_amex_test.wav  341234567890127=2912101000000000000
+  examples/wav/track2_rupay_test.wav  6070931234567897=2912101000000000000
+  examples/wav/track2_unionpay_test.wav  6200001234567892=2912101000000000000
   examples/wav/track3_test.wav  0112345678901234=291210100000000000000000
   ```
+
+  All PANs are made-up Luhn-valid test numbers, not real cards.
 
 - `pyaudio-square --wav examples/wav/track1_visa_test.wav` prints
   `B4111111111111111^VISA/TEST^29121010000000000000`;
   `--track 1` selects Track 1 explicitly, and the wrong `--track` exits 1.
 - `pyaudio-square --help` shows defaults: `--timeout 30.0`, `--retries 3`,
   `--rate` auto starting at 8000 Hz, and `--track auto`.
-- `pyaudio-square --version` prints `pyaudio-square 0.5.0`.
-- `dist/` contains `pyaudio_square-0.5.0-py3-none-any.whl` and
-  `pyaudio_square-0.5.0.tar.gz`, and `twine check dist/*` reports PASSED. The
+- `pyaudio-square --version` prints `pyaudio-square 0.5.1`.
+- `dist/` contains `pyaudio_square-0.5.1-py3-none-any.whl` and
+  `pyaudio_square-0.5.1.tar.gz`, and `twine check dist/*` reports PASSED. The
   sdist also builds and runs on Python 2.7 (see the CI legacy job).
 - With reader hardware attached, bare `pyaudio-square` listens, retries failed
   decodes up to three times, and stops within 30 s. `pyaudio-square -v` shows

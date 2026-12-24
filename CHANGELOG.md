@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 — 2026-12-24
+
+- Add synthetic Luhn-valid Track 1 and Track 2 WAV fixtures for AmEx
+  (15-digit PAN), Discover, RuPay, UnionPay, JCB, and Diners Club (14-digit
+  PAN), alongside Visa and Mastercard. All use made-up test PANs.
+- Generator now produces 17 fixtures (Tracks 1/2 for eight card networks plus
+  the generic Track 3 fixture); tests expanded to 185 cases at 100% branch
+  coverage.
+
 ## 0.5.0 — 2026-12-24
 
 - Add Track 1 support: 7-bit alphanumeric encoding/decoding (6 data bits + odd

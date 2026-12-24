@@ -49,6 +49,27 @@ TRACKS = [
     ("track3_test", 3, "0112345678901234=291210100000000000000000"),
 ]
 
+# Extra synthetic, Luhn-valid PANs covering common card networks and PAN
+# lengths (14-digit Diners, 15-digit AmEx, 16-digit others). These are made-up
+# numbers for decoder tests only.
+_EXTRA_FAKE_CARDS = [
+    ("amex", "341234567890127", "AMEX"),
+    ("discover", "6011123456789019", "DISCOVER"),
+    ("rupay", "6070931234567897", "RUPAY"),
+    ("unionpay", "6200001234567892", "UNIONPAY"),
+    ("jcb", "3528123456789012", "JCB"),
+    ("diners", "36123456789013", "DINERS"),
+]
+for _key, _pan, _label in _EXTRA_FAKE_CARDS:
+    TRACKS.append(
+        (
+            "track1_%s_test" % _key,
+            1,
+            "B%s^%s/TEST^29121010000000000000" % (_pan, _label),
+        )
+    )
+    TRACKS.append(("track2_%s_test" % _key, 2, "%s=2912101000000000000" % _pan))
+
 
 def encode_char(char):
     """Encode one BCD character as four LSB-first data bits plus odd parity."""

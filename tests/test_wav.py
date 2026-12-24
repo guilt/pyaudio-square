@@ -17,6 +17,25 @@ TRACKS = [
     ("track3_test.wav", 3, "0112345678901234=291210100000000000000000"),
 ]
 
+# Fake test PANs for the other card networks (14/15/16-digit PAN lengths).
+EXTRA_CARDS = [
+    ("amex", "341234567890127", "AMEX"),
+    ("discover", "6011123456789019", "DISCOVER"),
+    ("rupay", "6070931234567897", "RUPAY"),
+    ("unionpay", "6200001234567892", "UNIONPAY"),
+    ("jcb", "3528123456789012", "JCB"),
+    ("diners", "36123456789013", "DINERS"),
+]
+for _key, _pan, _label in EXTRA_CARDS:
+    TRACKS.append(
+        (
+            "track1_%s_test.wav" % _key,
+            1,
+            "B%s^%s/TEST^29121010000000000000" % (_pan, _label),
+        )
+    )
+    TRACKS.append(("track2_%s_test.wav" % _key, 2, "%s=2912101000000000000" % _pan))
+
 
 def load_generator():
     path = os.path.join(REPO_ROOT, "examples", "make_magstripe_wav.py")
@@ -174,7 +193,13 @@ def test_generator_cli_custom_rate_and_track_filter(tmp_path):
     track1_dir = str(tmp_path / "track1")
     assert gen.main(["--track", "1", "--outdir", track1_dir]) == 0
     assert sorted(os.listdir(track1_dir)) == [
+        "track1_amex_test.wav",
+        "track1_diners_test.wav",
+        "track1_discover_test.wav",
+        "track1_jcb_test.wav",
         "track1_mastercard_test.wav",
+        "track1_rupay_test.wav",
+        "track1_unionpay_test.wav",
         "track1_visa_test.wav",
     ]
 

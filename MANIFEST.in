@@ -1,7 +1,7 @@
 include CHANGELOG.md
-include HOW_TO_VERIFY.md
+include DEVELOP.md
 include LICENSE.md
 include README.md
 include requirements.txt
-recursive-include examples/wav *.wav
+recursive-include tests/fixtures/wav *.wav
 recursive-include tests *.py

@@ -101,23 +101,23 @@ AmEx, Discover, RuPay, UnionPay, JCB, and Diners Club with fake Luhn-valid
 14-, 15-, and 16-digit test PANs:
 
 ```bash
-make examples
-pyaudio-square --wav examples/wav/track1_visa_test.wav
+make fixtures
+pyaudio-square --wav tests/fixtures/wav/track1_visa_test.wav
 # B4111111111111111^VISA/TEST^29121010000000000000
 
-pyaudio-square --wav examples/wav/track2_visa_test.wav
+pyaudio-square --wav tests/fixtures/wav/track2_visa_test.wav
 # 4111111111111111=2912101000000000000
 
-pyaudio-square --wav examples/wav/track3_test.wav
+pyaudio-square --wav tests/fixtures/wav/track3_test.wav
 # 0112345678901234=291210100000000000000000
 
-pyaudio-square --wav examples/wav/track2_amex_test.wav
+pyaudio-square --wav tests/fixtures/wav/track2_amex_test.wav
 # 341234567890127=2912101000000000000
 
-pyaudio-square --wav examples/wav/track1_discover_test.wav
+pyaudio-square --wav tests/fixtures/wav/track1_discover_test.wav
 # B6011123456789019^DISCOVER/TEST^29121010000000000000
 
-pyaudio-square --wav examples/wav/track2_visa_test.wav --track 3
+pyaudio-square --wav tests/fixtures/wav/track2_visa_test.wav --track 3
 ```
 
 Fixture names follow `track{1,2}_<network>_test.wav` for `visa`, `mastercard`,
@@ -160,7 +160,7 @@ track = pyaudio_square.decode_swipe(audio)    # uses audio.rate automatically
 print(track)
 
 # Or decode a PCM WAV file (auto-detects Track 2/3 BCD or Track 1):
-print(pyaudio_square.decode_wav("examples/wav/track1_visa_test.wav"))
+print(pyaudio_square.decode_wav("tests/fixtures/wav/track1_visa_test.wav"))
 
 # Plain bytes default to the legacy 44.1 kHz threshold window:
 track = pyaudio_square.decode_swipe(raw_audio, rate=16000, track=1)
@@ -252,7 +252,7 @@ Square-reader F2F audio).
 python -m pip install -e ".[dev]"
 make tests      # fetch IRL corpus, run pytest/coverage, remove corpus
 make lint       # ruff format + check
-make examples   # regenerate examples/wav/*.wav from tests/tools/make_magstripe_wav.py
+make fixtures   # regenerate tests/fixtures/wav/*.wav from tests/tools/make_magstripe_wav.py
 make irl        # decode samples in tests/irl_corpus/
 make build      # sdist and wheel in dist/
 ```
@@ -261,15 +261,16 @@ Tests replace PyAudio with a fake input stream, exercise rate negotiation and
 timeout/retry behavior, cover Track 1/2/3 encoding and WAV normalization
 (mono/stereo, 8/16/24/32-bit), verify reversed/inverted/noisy/short-preamble
 waveforms, and decode the checked-in 8 kHz WAV files through both the library
-and the CLI. See [HOW_TO_VERIFY.md](HOW_TO_VERIFY.md) for the short verification
-checklist and [CHANGELOG.md](CHANGELOG.md) for release notes.
+and the CLI. See [DEVELOP.md](DEVELOP.md) for the contributor guide and
+[CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Project layout
 
 ```
 pyaudio_square/   __init__.py, reader.py, wav.py, cli.py, __main__.py
-examples/         generated Track 1/2/3 8 kHz WAV fixtures (examples/wav/)
-tests/            pytest suite; tests/tools/ has WAV generator + IRL scripts
+tests/            pytest suite
+tests/tools/      make_magstripe_wav.py, fetch_irl_samples.py, check_wavs.py
+tests/fixtures/   generated Track 1/2/3 8 kHz WAV fixtures
 tests/irl_corpus/ gitignored local IRL corpus (README tracked)
 setup.py          legacy shim so Python 2.7 can build from sdist
 setup.cfg         package metadata shared by Python 2.7 and Python 3

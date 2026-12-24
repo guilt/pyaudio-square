@@ -1,7 +1,7 @@
 PYTHON ?= python3
 IRL_DIR ?= tests/irl_corpus
 .DEFAULT_GOAL := help
-.PHONY: help install test tests unit-tests coverage format lint examples irl irl-fetch build clean
+.PHONY: help install test tests unit-tests coverage format lint fixtures irl irl-fetch build clean
 
 help: ## Show this help
 	@$(PYTHON) -c "import re; f=open('Makefile').read(); [print('  {:<24s} {}'.format(*m.groups())) for m in re.finditer(r'^([a-z_-]+):.*?## (.+)', f, re.M)]"
@@ -28,8 +28,8 @@ format: ## Format with ruff
 lint: format ## Lint with ruff
 	-$(PYTHON) -m ruff check pyaudio_square tests setup.py
 
-examples: ## Generate synthetic magstripe WAV files in examples/wav/
-	PYTHONPATH=. $(PYTHON) tests/tools/make_magstripe_wav.py --outdir examples/wav
+fixtures: ## Generate synthetic magstripe WAV fixtures in tests/fixtures/wav/
+	PYTHONPATH=. $(PYTHON) tests/tools/make_magstripe_wav.py --outdir tests/fixtures/wav
 
 irl: ## Decode every WAV in $(IRL_DIR) and report pass/fail
 	PYTHONPATH=. $(PYTHON) tests/tools/check_wavs.py $(IRL_DIR)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.2 — 2026-12-24
+
+- Consolidate all test assets under `tests/`: move generated WAV fixtures from
+  `examples/wav/` to `tests/fixtures/wav/`, keep helper scripts in
+  `tests/tools/`, and remove the top-level `examples/` directory.
+- Replace `HOW_TO_VERIFY.md` with the standard contributor guide
+  `DEVELOP.md` (workflow, layout, tests, IRL corpus, compatibility, release
+  checklist); rename the `make examples` target to `make fixtures`.
+- Update CI/legacy paths and package metadata for the new fixture locations;
+  fixtures remain included in sdists, IRL corpus stays excluded.
+- Version 0.7.2.
+
 ## 0.7.1 — 2026-12-24
 
 - Clean up `tests/`: move helper scripts into `tests/tools/`, add `conftest.py`

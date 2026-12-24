@@ -5,7 +5,7 @@ import struct
 import wave
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WAV_DIR = os.path.join(REPO_ROOT, "examples", "wav")
+WAV_DIR = os.path.join(REPO_ROOT, "tests", "fixtures", "wav")
 
 # (fixture filename, track number, expected decoded payload)
 TRACKS = [

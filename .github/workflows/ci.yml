@@ -53,8 +53,8 @@ jobs:
             set -e
             python -m pip install --no-deps .
             python -c "import pyaudio_square, sys; assert sys.version_info[0] == 2; print(sys.version.split()[0], pyaudio_square.__version__)"
-            pyaudio-square --wav examples/wav/track2_visa_test.wav
-            python -m pyaudio_square --wav examples/wav/track2_mastercard_test.wav
+            pyaudio-square --wav tests/fixtures/wav/track2_visa_test.wav
+            python -m pyaudio_square --wav tests/fixtures/wav/track2_mastercard_test.wav
             python tests/tools/make_magstripe_wav.py --outdir /tmp/pyaudio-square-wav
           '
 

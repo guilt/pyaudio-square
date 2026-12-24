@@ -199,8 +199,8 @@ def main(argv=None):
     )
     parser.add_argument(
         "--outdir",
-        default=os.path.join("examples", "wav"),
-        help="directory for generated WAV files (default: examples/wav)",
+        default=os.path.join("tests", "fixtures", "wav"),
+        help="directory for generated WAV files (default: tests/fixtures/wav)",
     )
     parser.add_argument(
         "--rate",
